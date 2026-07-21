@@ -1,40 +1,20 @@
 # 📡 PulseWatch
 
-> Plataforma de monitoramento de saúde de APIs e microsserviços, construída do zero com Laravel — sem depender de soluções prontas como Grafana ou Prometheus.
+> Plataforma de monitoramento de saúde de APIs e microsserviços — API REST construída com Spring Boot e SQL Server.
 
-PulseWatch verifica periodicamente a disponibilidade e a performance dos seus serviços, detecta incidentes automaticamente e te avisa em tempo real via Telegram, E-mail ou WhatsApp antes que o problema chegue ao cliente.
-
-Este projeto foi construído como parte de um estudo aprofundado de **observabilidade, agendamento de tarefas, processamento assíncrono e sistemas de alerta** em Laravel.
-
----
-
-## ✨ Funcionalidades
-
-- ✅ Cadastro de serviços/endpoints a serem monitorados
-- 🔄 Checagens automáticas (ping) em intervalos configuráveis por serviço
-- 📊 Coleta de métricas: tempo de resposta, status code, disponibilidade
-- 🚨 Detecção automática de incidentes (com regra de falhas consecutivas, evitando alarme falso)
-- 🔔 Notificações multi-canal: E-mail, Telegram e WhatsApp
-- 📈 Dashboard com uptime % (24h / 7 dias / 30 dias) e histórico de latência
-- 🕓 Histórico completo de incidentes por serviço
-
----
-
-## 🧠 Motivação
-
-Este projeto nasceu da vontade de entender, na prática, como ferramentas de observabilidade funcionam por baixo dos panos: como dados de métricas são coletados, como decidir o que é "ruído" vs. um incidente real, e como construir um pipeline de alertas confiável — tudo construído do zero, sem depender de soluções prontas como Grafana ou Prometheus.
+PulseWatch verifica periodicamente a disponibilidade e a performance dos seus serviços, detecta incidentes automaticamente e te avisa em tempo real antes que o problema chegue ao cliente.
 
 ---
 
 ## 🛠️ Stack utilizada
 
-- **PHP 8.3** + **Laravel 11**
-- **Livewire** — dashboard reativo sem necessidade de SPA separado
-- **MySQL** — persistência de serviços, checks e incidentes
-- **Redis** — cache e driver de filas
-- **Laravel Queues** — processamento assíncrono das checagens HTTP
-- **Laravel Scheduler** — agendamento dos pings
-- **Docker + Laravel Sail** — ambiente de desenvolvimento
+- **Java 21** (LTS)
+- **Spring Boot 3.4** — Framework web
+- **Spring Data JPA** (Hibernate) — ORM
+- **SQL Server** — Banco de dados
+- **Lombok** — Redução de boilerplate
+- **SpringDoc OpenAPI** — Documentação automática (Swagger UI)
+- **Maven** — Build e gerenciamento de dependências
 
 ---
 
@@ -42,8 +22,9 @@ Este projeto nasceu da vontade de entender, na prática, como ferramentas de obs
 
 ### Pré-requisitos
 
-- [Docker](https://www.docker.com/) e Docker Compose instalados
-- Composer (apenas para a instalação inicial, caso não use o instalador via Docker)
+- **Java 21** instalado (`java -version`)
+- **SQL Server** rodando localmente na porta 1433
+- Um banco de dados chamado `pulsewatch` criado no SQL Server
 
 ### Passo a passo
 
@@ -52,97 +33,92 @@ Este projeto nasceu da vontade de entender, na prática, como ferramentas de obs
 git clone https://github.com/rfaelxs/pulsewatch.git
 cd pulsewatch
 
-# 2. Copie o arquivo de variáveis de ambiente
-cp .env.example .env
+# 2. Configure o banco de dados
+# Edite src/main/resources/application.properties com as credenciais do seu SQL Server
 
-# 3. Instale as dependências via Docker (sem precisar de PHP local)
-docker run --rm \
-    -u "$(id -u):$(id -g)" \
-    -v "$(pwd):/var/www/html" \
-    -w /var/www/html \
-    laravelsail/php83-composer:latest \
-    composer install --ignore-platform-reqs
+# 3. Compile o projeto
+./mvnw clean install
 
-# 4. Suba os containers (app, mysql, redis, queue worker)
-./vendor/bin/sail up -d
+# 4. Rode a aplicação
+./mvnw spring-boot:run
 
-# 5. Gere a chave da aplicação
-./vendor/bin/sail artisan key:generate
-
-# 6. Rode as migrations e seeders
-./vendor/bin/sail artisan migrate --seed
-
-# 7. Acesse
-# http://localhost
-```
-
-### Subindo o worker de filas e o scheduler
-
-O Sail já sobe um container de queue worker automaticamente. Para o agendador de checagens funcionar continuamente em desenvolvimento, rode em um terminal separado:
-
-```bash
-./vendor/bin/sail artisan schedule:work
+# 5. Acesse a documentação da API
+# http://localhost:8080/swagger-ui
 ```
 
 ---
 
-## ⚙️ Configuração
+## 📋 Endpoints da API
 
-Edite o `.env` com as credenciais necessárias para os canais de alerta que você for usar:
+### Services
 
-```env
-# Telegram
-TELEGRAM_BOT_TOKEN=seu-token-aqui
+| Método   | Endpoint              | Descrição                    |
+|----------|-----------------------|------------------------------|
+| `GET`    | `/api/services`       | Listar todos os serviços     |
+| `GET`    | `/api/services/{id}`  | Buscar serviço por ID        |
+| `POST`   | `/api/services`       | Criar novo serviço           |
+| `PUT`    | `/api/services/{id}`  | Atualizar serviço            |
+| `DELETE` | `/api/services/{id}`  | Remover serviço              |
 
-# E-mail (qualquer driver SMTP)
-MAIL_MAILER=smtp
-MAIL_HOST=
-MAIL_PORT=
-MAIL_USERNAME=
-MAIL_PASSWORD=
+#### Filtros disponíveis em `GET /api/services`:
+- `?ativo=true` — Filtra por serviços ativos/inativos
+- `?nome=meu-servico` — Busca por nome (case-insensitive)
 
-# WhatsApp (via Twilio, opcional)
-TWILIO_SID=
-TWILIO_TOKEN=
-TWILIO_WHATSAPP_FROM=
-```
+### Pings
 
-Os canais de alerta de cada serviço (Telegram, E-mail, WhatsApp) são configurados individualmente pelo dashboard, na tela de edição do serviço.
+| Método | Endpoint                            | Descrição                        |
+|--------|-------------------------------------|----------------------------------|
+| `GET`  | `/api/services/{serviceId}/pings`   | Listar pings de um serviço       |
+| `GET`  | `/api/pings/{id}`                   | Buscar ping por ID               |
+
+#### Filtros disponíveis em `GET /api/services/{id}/pings`:
+- `?inicio=2024-01-01T00:00:00&fim=2024-01-31T23:59:59` — Filtra por período
 
 ---
 
-## 📁 Estrutura do projeto (visão geral)
+## 📁 Estrutura do projeto
 
 ```
-app/
-├── Console/Commands/CheckServices.php      # Dispara as checagens agendadas
-├── Jobs/CheckServiceHealth.php             # Faz o ping HTTP e registra o resultado
-├── Actions/IncidentManager.php             # Lógica de abertura/fechamento de incidentes
-├── Notifications/ServiceIncidentNotification.php
-├── Notifications/Channels/TelegramChannel.php
-├── Models/
-│   ├── Service.php
-│   ├── Check.php
-│   ├── Incident.php
-│   └── AlertChannel.php
-└── Livewire/
-    ├── ServicesOverview.php
-    └── ServiceDetail.php
+src/main/java/com/pulsewatch/
+├── PulseWatchApplication.java          # Entry point
+├── config/
+│   └── OpenApiConfig.java              # Configuração Swagger/OpenAPI
+├── model/
+│   ├── Service.java                    # Entidade JPA — serviço monitorado
+│   └── Ping.java                       # Entidade JPA — resultado de checagem
+├── repository/
+│   ├── ServiceRepository.java          # Spring Data JPA repository
+│   └── PingRepository.java
+├── service/
+│   ├── ServiceService.java             # Lógica de negócio
+│   └── PingService.java
+├── controller/
+│   ├── ServiceController.java          # REST endpoints
+│   └── PingController.java
+├── dto/
+│   ├── ServiceRequestDTO.java          # DTO de entrada com validações
+│   ├── ServiceResponseDTO.java         # DTO de saída
+│   ├── PingResponseDTO.java
+│   └── ErrorResponseDTO.java           # Formato padronizado de erros
+└── exception/
+    ├── ResourceNotFoundException.java  # Exceção 404
+    └── GlobalExceptionHandler.java     # Handler global de exceções
 ```
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] Modelagem de dados e setup do projeto
-- [ ] Ping engine assíncrono via Jobs + Scheduler
+- [x] Setup do projeto Spring Boot + SQL Server
+- [x] Entidades JPA (Service, Ping)
+- [x] API REST com CRUD de serviços
+- [x] Documentação Swagger/OpenAPI
+- [ ] Ping engine — checagem HTTP automática via Scheduler
 - [ ] Detecção automática de incidentes
 - [ ] Notificações via E-mail e Telegram
 - [ ] Notificações via WhatsApp
-- [ ] Página pública de status (estilo status.io)
+- [ ] Página pública de status
 - [ ] Exportação de relatórios de uptime em PDF
-
-Acompanhe o board completo em [GitHub Projects](#).
 
 ---
 
