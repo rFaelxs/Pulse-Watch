@@ -41,10 +41,10 @@ public class Ping {
     private LocalDateTime dtVerificacao;
 
     @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
+    @Column(name = "cd_criacao", updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at")
+    @Column(name = "cd_alteracao")
     private LocalDateTime updatedAt;
 }

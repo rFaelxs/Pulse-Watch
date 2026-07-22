@@ -13,6 +13,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ServiceService {
 
+    private static final String RECURSO_SERVICO = "Serviço";
     private final ServiceRepository serviceRepository;
 
     public List<ServiceResponseDTO> findAll() {
@@ -38,7 +39,7 @@ public class ServiceService {
 
     public ServiceResponseDTO findById(Long id) {
         Service service = serviceRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Serviço", id));
+                .orElseThrow(() -> new ResourceNotFoundException(RECURSO_SERVICO, id));
         return toResponseDTO(service);
     }
 
@@ -50,7 +51,7 @@ public class ServiceService {
 
     public ServiceResponseDTO update(Long id, ServiceRequestDTO dto) {
         Service service = serviceRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Serviço", id));
+                .orElseThrow(() -> new ResourceNotFoundException(RECURSO_SERVICO, id));
 
         service.setNmNome(dto.getNmNome());
         service.setDsUrl(dto.getDsUrl());
@@ -65,14 +66,12 @@ public class ServiceService {
 
     public void delete(Long id) {
         if (!serviceRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Serviço", id);
+            throw new ResourceNotFoundException(RECURSO_SERVICO, id);
         }
         serviceRepository.deleteById(id);
     }
 
-    // ========================
-    // Conversões DTO <-> Entity
-    // ========================
+
 
     private ServiceResponseDTO toResponseDTO(Service entity) {
         return ServiceResponseDTO.builder()
@@ -83,8 +82,8 @@ public class ServiceService {
                 .nrIntervalo(entity.getNrIntervalo())
                 .nrStatusEsperado(entity.getNrStatusEsperado())
                 .stAtivo(entity.getStAtivo())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
+                .createdAt(entity.getCdCriacao())
+                .updatedAt(entity.getCdAlteracao())
                 .build();
     }
 

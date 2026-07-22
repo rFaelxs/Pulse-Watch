@@ -46,12 +46,12 @@ public class Service {
     private Boolean stAtivo = true;
 
     @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
-    private LocalDateTime createdAt;
+    @Column(name = "cd_criacao", updatable = false)
+    private LocalDateTime cdCriacao;
 
     @UpdateTimestamp
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+    @Column(name = "cd_alteracao")
+    private LocalDateTime cdAlteracao;
 
     @OneToMany(mappedBy = "service", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

@@ -18,6 +18,6 @@ public class ServiceResponseDTO {
     private Integer nrIntervalo;
     private Short nrStatusEsperado;
     private Boolean stAtivo;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private LocalDateTime cdCriacao;
+    private LocalDateTime cdAlteracao;
 }
