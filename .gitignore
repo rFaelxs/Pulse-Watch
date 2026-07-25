@@ -32,3 +32,7 @@ Thumbs.db
 
 # Environment
 .env
+
+# Credenciais e docs locais
+src/main/resources/liquibase.properties
+docs/
