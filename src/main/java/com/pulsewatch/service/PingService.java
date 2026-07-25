@@ -35,7 +35,7 @@ public class PingService {
         }
 
         return pingRepository.findByServiceCdServiceAndDtVerificacaoBetweenOrderByDtVerificacaoDesc(
-                        cdService, inicio, fim)
+                cdService, inicio, fim)
                 .stream()
                 .map(this::toResponseDTO)
                 .toList();
